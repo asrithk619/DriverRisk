@@ -6,13 +6,17 @@ from pathlib import Path
 
 import cv2
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from .store import Store
 
 ROOT = Path(__file__).resolve().parents[1]
 app = FastAPI(title="Driver Risk Alert System")
-store = Store()
+if os.getenv('RISK_BUCKET'):
+    from .cloud import CloudStore
+    store = CloudStore()
+else:
+    store = Store()
 
 
 @app.post('/api/jobs', status_code=202)
@@ -39,8 +43,8 @@ def submit(video: UploadFile = File(...), meters_per_pixel: float = Form(...,gt=
         path.unlink(missing_ok=True)
 
 
-def lookup(key):
-    job = store.get(key)
+def lookup(key, with_result=False):
+    job = store.get(key, with_result)
     if not job:
         raise HTTPException(404,'Unknown job')
     return job
@@ -54,7 +58,7 @@ def status(key: uuid.UUID):
 
 @app.get('/api/jobs/{key}/events')
 def events(key: uuid.UUID):
-    job = lookup(key)
+    job = lookup(key, with_result=True)
     if job['status'] != 'complete':
         raise HTTPException(409,'Analysis is '+job['status'])
     return json.loads(job['result'])
@@ -63,6 +67,8 @@ def events(key: uuid.UUID):
 @app.get('/api/jobs/{key}/video')
 def video(key: uuid.UUID):
     lookup(key)
+    if hasattr(store,'video_url'):
+        return RedirectResponse(store.video_url(key))
     return FileResponse(store.video(key),media_type='video/mp4')
 
 

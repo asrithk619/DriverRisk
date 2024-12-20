@@ -36,9 +36,10 @@ class Store:
             self.video(key).unlink(missing_ok=True)
             raise
 
-    def get(self, key):
+    def get(self, key, with_result=False):
         with closing(self.connect()) as c:
-            row = c.execute("SELECT * FROM jobs WHERE id=?",(str(key),)).fetchone()
+            columns = '*' if with_result else 'id,name,scale,status,lease,expires,error'
+            row = c.execute(f"SELECT {columns} FROM jobs WHERE id=?",(str(key),)).fetchone()
         return dict(row) if row else None
 
     def claim(self):
