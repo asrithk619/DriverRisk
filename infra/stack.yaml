@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Driver Risk private media storage, work queue and autoscaled TensorFlow Serving endpoint
+Parameters:
+  ModelDataUrl:
+    Type: String
+    AllowedPattern: 's3://.+/model\.tar\.gz'
+  ServingImage:
+    Type: String
+    Description: Regional SageMaker TensorFlow CPU inference image compatible with the exported SavedModel
+  ExecutionRoleArn:
+    Type: String
+    Description: SageMaker execution role permitted to read the artifact and inference image
+  InstanceType:
+    Type: String
+    Default: ml.m5.large
+Resources:
+  Media:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      OwnershipControls: {Rules: [{ObjectOwnership: BucketOwnerEnforced}]}
+  FailedJobs:
+    Type: AWS::SQS::Queue
+    Properties: {MessageRetentionPeriod: 1209600}
+  Jobs:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 120
+      RedrivePolicy: {deadLetterTargetArn: !GetAtt FailedJobs.Arn, maxReceiveCount: 3}
+  Model:
+    Type: AWS::SageMaker::Model
+    Properties:
+      ExecutionRoleArn: !Ref ExecutionRoleArn
+      PrimaryContainer:
+        Image: !Ref ServingImage
+        ModelDataUrl: !Ref ModelDataUrl
+        Environment: {SAGEMAKER_TFS_DEFAULT_MODEL_NAME: model}
+  Config:
+    Type: AWS::SageMaker::EndpointConfig
+    Properties:
+      ProductionVariants:
+        - {VariantName: primary, ModelName: !GetAtt Model.ModelName, InitialInstanceCount: 1, InstanceType: !Ref InstanceType}
+  Endpoint:
+    Type: AWS::SageMaker::Endpoint
+    Properties: {EndpointConfigName: !GetAtt Config.EndpointConfigName}
+  Capacity:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Properties:
+      MinCapacity: 1
+      MaxCapacity: 3
+      ResourceId: !Sub 'endpoint/${Endpoint.EndpointName}/variant/primary'
+      ScalableDimension: sagemaker:variant:DesiredInstanceCount
+      ServiceNamespace: sagemaker
+  Scaling:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: driver-risk-invocations
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref Capacity
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification: {PredefinedMetricType: SageMakerVariantInvocationsPerInstance}
+        TargetValue: 60
+        ScaleInCooldown: 300
+        ScaleOutCooldown: 60
+Outputs:
+  MediaBucket: {Value: !Ref Media}
+  QueueUrl: {Value: !Ref Jobs}
+  EndpointName: {Value: !GetAtt Endpoint.EndpointName}

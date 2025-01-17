@@ -10,7 +10,7 @@ class Detector:
         self.model = tf.keras.models.load_model(path, compile=False)
 
     def scores(self, patches):
-        return self.model(np.asarray(patches), training=False).numpy().reshape(-1).tolist()
+        return self.model([np.asarray(patches)], training=False).numpy().reshape(-1).tolist()
 
 
 def classify(detector, batch, threshold=.50):
