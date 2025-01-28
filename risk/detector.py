@@ -6,14 +6,20 @@ from .proposals import patch
 class Detector:
     def __init__(self, path=None):
         import tensorflow as tf
-        path = path or Path(__file__).resolve().parents[1] / 'models/vehicle.keras'
+
+        path = path or Path(__file__).resolve().parents[1] / "models/vehicle.keras"
         self.model = tf.keras.models.load_model(path, compile=False)
 
     def scores(self, patches):
-        return self.model([np.asarray(patches)], training=False).numpy().reshape(-1).tolist()
+        return (
+            self.model([np.asarray(patches)], training=False)
+            .numpy()
+            .reshape(-1)
+            .tolist()
+        )
 
 
-def classify(detector, batch, threshold=.50):
+def classify(detector, batch, threshold=0.50):
     crops = [patch(frame, box) for _, frame, boxes in batch for box in boxes]
     scores = iter(detector.scores(crops) if crops else [])
     for stamp, _, boxes in batch:

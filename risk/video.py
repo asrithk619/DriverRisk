@@ -1,4 +1,5 @@
 """Sample source frames by presentation time, retaining their original cadence."""
+
 from pathlib import Path
 import cv2
 import numpy as np
@@ -9,7 +10,7 @@ def frames(path: Path, hz=8, width=960):
     try:
         if not cap.isOpened():
             raise ValueError("Video could not be opened")
-        due, previous = 0., -1.
+        due, previous = 0.0, -1.0
         while cap.grab():
             time = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
             if not np.isfinite(time) or time <= previous:

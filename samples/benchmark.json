@@ -1,0 +1,41 @@
+{
+  "platform": "arm64",
+  "recording": "ListDB RepOne, first 32 seconds",
+  "detection": {
+    "ap50": 0.5557,
+    "frames": 6,
+    "labeled_vehicles": 18,
+    "predicted_boxes": 17,
+    "matched": 11
+  },
+  "braking": {
+    "alerts": 2,
+    "reference_events": 1,
+    "matched": 0,
+    "precision": 0.0,
+    "recall": 0.0
+  },
+  "local_batch": {
+    "frames": 256,
+    "batch_size": 4,
+    "elapsed_s": 2.811,
+    "nonempty_batches": 51,
+    "inference_ms": {
+      "p50": 40.85,
+      "p95": 46.23
+    },
+    "batch_processing_ms": {
+      "p50": 49.32,
+      "p95": 55.21
+    }
+  },
+  "paced_batch_size": 2,
+  "frame_to_result_ms": {
+    "p50": 138.39,
+    "p95": 190.15
+  },
+  "frame_to_alert_ms": {
+    "p50": 49.61,
+    "p95": 52.73
+  }
+}
