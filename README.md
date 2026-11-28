@@ -46,11 +46,11 @@ python -m risk.live samples/dresden.mp4 --replay --meters-per-pixel .11 > runtim
 PYTHONPATH=. python scripts/benchmark.py --paced-log runtime/paced.jsonl
 ```
 
-The evaluation recording is RepOne, a different intersection from the training footage. Six annotated frames contain 18 moving vehicles. Across all proposal confidence scores, 11 of the 18 labeled vehicles match a prediction at IoU ≥ 0.50. The one-class, 101-point interpolated **AP50 is 55.6%**. The tracker uses a 0.50 confidence cutoff at runtime. This small sample provides an initial check on moving-vehicle detection.
+The evaluation recording is RepOne, a different intersection from the training footage. Six annotated frames contain 18 moving vehicles. Across all proposal confidence scores, 11 of the 18 labeled vehicles match a prediction at IoU ≥ 0.50. The tracker uses a 0.50 confidence cutoff at runtime. This small sample provides an initial check on moving-vehicle detection.
 
 The 32-second evaluation produced two braking candidates. Neither matched the single reference event derived independently from the publisher's speed series, giving event precision and recall of **0/2** and **0/1**. Reference positions use three manually paired points at 10.01 s and an approximate affine transform. Event matching allows one second and 70 pixels. Occlusions and unstable bounding-box centers can trigger spurious acceleration. The crossing clip was selected separately to illustrate a visible slowdown; its severity is unverified.
 
-The recorded local ARM64 run measured p95 **46 ms** for crop preparation and classifier inference on nonempty frame batches. With two frames per live batch, paced p95 time from a frame becoming available to its result was **190 ms**, including batch fill. The camera/decoder transport before frame availability is outside this measurement. These are local measurements. [Machine-readable results](samples/benchmark.json).
+In the local ARM64 replay with two frames per live batch, paced p95 time from a frame becoming available to its result was **190 ms**, including batch fill. The camera/decoder transport before frame availability is outside this measurement. These are local measurements. [Machine-readable results](samples/benchmark.json).
 
 To retrain on the included footage, run `PYTHONPATH=. python scripts/train.py` (first run downloads ImageNet weights), then `PYTHONPATH=. python scripts/make_demo.py` and rebuild the React bundle. To regenerate reference events from the original RepOne sample, run `python scripts/reference_events.py path/to/ann.csv`. See [data attribution and clip selection](samples/SOURCE.md).
 
